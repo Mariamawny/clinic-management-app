@@ -1,5 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../core/services/ai_service.dart';
+import '../../../../core/services/ai_service.dart';
 
 // Events
 abstract class AICenterEvent {}
