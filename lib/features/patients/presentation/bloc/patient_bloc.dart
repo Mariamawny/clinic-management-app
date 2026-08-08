@@ -1,48 +1,56 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'patient_event.dart';
 import 'patient_state.dart';
-import '../../data/models/patient_model.dart';
+import '../../domain/repositories/patient_repository.dart';
 
 class PatientBloc extends Bloc<PatientEvent, PatientState> {
-  PatientBloc() : super(PatientInitial()) {
+  final PatientRepository repository;
+
+  PatientBloc({required this.repository}) : super(PatientInitial()) {
     on<LoadPatientsEvent>(_onLoadPatients);
     on<AddPatientEvent>(_onAddPatient);
+    on<UpdatePatientEvent>(_onUpdatePatient);
+    on<DeletePatientEvent>(_onDeletePatient);
   }
 
-  void _onLoadPatients(LoadPatientsEvent event, Emitter<PatientState> emit) async {
+  Future<void> _onLoadPatients(LoadPatientsEvent event, Emitter<PatientState> emit) async {
     emit(PatientLoading());
     try {
-      // TODO: Fetch from Firebase
-      await Future.delayed(const Duration(seconds: 1)); // Simulate network request
-      
-      final mockPatients = [
-        PatientModel(
-          id: '1',
-          name: 'أحمد محمود',
-          phone: '+966500000001',
-          dateOfBirth: DateTime(1990, 5, 12),
-          gender: 'ذكر',
-          medicalHistory: ['حساسية بنسلين'],
-          lastVisit: DateTime.now().subtract(const Duration(days: 5)),
-        ),
-        PatientModel(
-          id: '2',
-          name: 'سارة خالد',
-          phone: '+966500000002',
-          dateOfBirth: DateTime(1985, 10, 22),
-          gender: 'أنثى',
-          medicalHistory: [],
-          lastVisit: DateTime.now().subtract(const Duration(days: 12)),
-        ),
-      ];
-      
-      emit(PatientLoaded(mockPatients));
+      final patients = await repository.getPatients();
+      emit(PatientLoaded(patients));
     } catch (e) {
       emit(PatientError(e.toString()));
     }
   }
 
-  void _onAddPatient(AddPatientEvent event, Emitter<PatientState> emit) async {
-    // TODO: Add to Firebase
+  Future<void> _onAddPatient(AddPatientEvent event, Emitter<PatientState> emit) async {
+    try {
+      await repository.addPatient(event.patient);
+      // Reload patients list to reflect changes
+      final patients = await repository.getPatients();
+      emit(PatientLoaded(patients));
+    } catch (e) {
+      emit(PatientError(e.toString()));
+    }
+  }
+
+  Future<void> _onUpdatePatient(UpdatePatientEvent event, Emitter<PatientState> emit) async {
+    try {
+      await repository.updatePatient(event.patient);
+      final patients = await repository.getPatients();
+      emit(PatientLoaded(patients));
+    } catch (e) {
+      emit(PatientError(e.toString()));
+    }
+  }
+
+  Future<void> _onDeletePatient(DeletePatientEvent event, Emitter<PatientState> emit) async {
+    try {
+      await repository.deletePatient(event.id);
+      final patients = await repository.getPatients();
+      emit(PatientLoaded(patients));
+    } catch (e) {
+      emit(PatientError(e.toString()));
+    }
   }
 }
